@@ -559,7 +559,8 @@
       //  4.  STATE
       // ================================================================
       let currentNotice = null; // { text, updatedAt }
-      let adminPin = '';        // PIN učitavan iz Firebase /config/pin
+      let adminPin = '';        // PIN kao string (za poređenje)
+      let adminPinRaw = '';     // PIN u originalnom tipu iz baze (za slanje Firebase-u)
       let pinLoaded = false;    // Da li je PIN stigao iz baze
       let isPinVerified = false;
       let clickCount = 0;
@@ -735,7 +736,7 @@
         var data = {
           text: text,
           updatedAt: Date.now(),
-          pin: adminPin,
+          pin: adminPinRaw,
         };
 
         saveNoticeBtn.disabled = true;
@@ -779,7 +780,7 @@
         var data = {
           text: '',
           updatedAt: Date.now(),
-          pin: adminPin,
+          pin: adminPinRaw,
         };
 
         clearNoticeBtn.disabled = true;
@@ -871,9 +872,10 @@
       // ================================================================
 
       db.ref('config/pin').once('value').then(function (snap) {
-        adminPin = String(snap.val() || '');
+        adminPinRaw = snap.val();
+        adminPin = String(adminPinRaw || '');
         pinLoaded = true;
-        console.log('PIN loaded from DB:', adminPin ? 'OK (exists)' : 'MISSING');
+        console.log('PIN loaded from DB:', adminPin ? 'OK (exists)' : 'MISSING', 'type:', typeof adminPinRaw);
         if (!adminPin) {
           showToast(
             'PIN nije postavljen u bazi. Pratite uputstvo u README.',
