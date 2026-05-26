@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="sr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oglasna tabla – Stambena zgrada</title>
+
+  <!-- ===== GOOGLE FONTS ===== -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+
+  <!-- ===== STYLES ===== -->
+  <style>
+    /* ===== RESET & BASE ===== */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+      --bg-body: #0a0a1a;
+      --bg-screen: #111128;
+      --bg-card: #1a1a36;
+      --bg-modal: #1e1e3a;
+      --bg-input: #262650;
+
+      --text-primary: #f0f0f5;
+      --text-secondary: #9999b3;
+      --text-muted: #666680;
+
+      --accent: #e94560;
+      --accent-hover: #ff6b81;
+      --success: #2ecc71;
+      --error: #e74c3c;
+      --warning: #f39c12;
+
+      --border: #2a2a4e;
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg-body);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ===== SCREEN / MAIN BOARD ===== */
+    #board {
+      width: 100%;
+      height: 100vh;
+      max-width: 1200px;
+      max-height: 900px;
+      background: var(--bg-screen);
+      border-radius: 24px;
+      box-shadow: var(--shadow), inset 0 0 120px rgba(233, 69, 96, 0.03);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      margin: 20px;
+    }
+
+    @media (max-width: 640px) {
+      #board {
+        margin: 0;
+        border-radius: 0;
+        max-height: none;
+        height: 100vh;
+      }
+    }
+
+    /* ===== HEADER ===== */
+    #boardHeader {
+      text-align: center;
+      padding: 28px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      user-select: none;
+      cursor: default;
+      flex-shrink: 0;
+    }
+
+    #boardHeader h1 {
+      font-family: var(--font-display);
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 2px;
+    }
+
+    #boardHeader .subtitle {
+      font-size: clamp(0.75rem, 1.2vw, 0.95rem);
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-weight: 400;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+    }
+
+    /* ===== NOTICE DISPLAY ===== */
+    #noticeContainer {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 40px;
+      overflow-y: auto;
+    }
+
+    #noticeDisplay {
+      text-align: center;
+      max-width: 880px;
+      width: 100%;
+      transition: opacity 0.4s ease;
+    }
+
+    #noticeDisplay.empty #noticeText {
+      color: var(--text-muted);
+      font-size: clamp(1.1rem, 2vw, 1.6rem);
+      font-style: italic;
+    }
+
+    #noticeText {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 4.5vw, 3.4rem);
+      font-weight: 400;
+      line-height: 1.4;
+      color: var(--text-primary);
+      word-wrap: break-word;
+      white-space: pre-wrap;
+    }
+
+    #noticeDisplay:not(.empty) #noticeText {
+      animation: fadeInUp 0.6s ease;
+    }
+
+    #noticeMeta {
+      margin-top: 24px;
+      font-size: clamp(0.75rem, 1.2vw, 0.95rem);
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    #noticeMeta:empty {
+      display: none;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ===== ADMIN TRIGGER (gear icon) ===== */
+    #adminTrigger {
+      position: absolute;
+      bottom: 16px;
+      right: 20px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      opacity: 0.35;
+      transition: opacity 0.2s;
+      padding: 6px 8px;
+      border-radius: 6px;
+      line-height: 1;
+    }
+
+    #adminTrigger:hover {
+      opacity: 0.8;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    /* ===== MODALS ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .modal {
+      background: var(--bg-modal);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 36px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      animation: modalSlideUp 0.3s ease;
+    }
+
+    .modal-wide {
+      max-width: 600px;
+    }
+
+    @keyframes modalSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.96);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .modal h2 {
+      font-family: var(--font-display);
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .modal p {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+
+    .modal label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    /* ===== FORM ELEMENTS ===== */
+    .modal input[type='password'],
+    .modal textarea {
+      width: 100%;
+      padding: 14px 16px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .modal input[type='password']:focus,
+    .modal textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .modal input[type='password'] {
+      font-size: 1.5rem;
+      letter-spacing: 8px;
+      text-align: center;
+    }
+
+    .modal textarea {
+      resize: vertical;
+      min-height: 100px;
+      line-height: 1.5;
+    }
+
+    /* ===== BUTTONS ===== */
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      flex: 1 0 auto;
+      min-width: 100px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--bg-input);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: #32326a;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--error);
+      border: 1px solid var(--error);
+    }
+
+    .btn-danger:hover {
+      background: rgba(231, 76, 60, 0.12);
+    }
+
+    .error-message {
+      color: var(--error) !important;
+      font-size: 0.85rem !important;
+      margin-top: 12px !important;
+      margin-bottom: 0 !important;
+    }
+
+    .error-message.hidden {
+      display: none;
+    }
+
+    /* ===== TOAST ===== */
+    #toastContainer {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 14px 22px;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      animation: toastIn 0.35s ease;
+      pointer-events: auto;
+      max-width: 360px;
+    }
+
+    .toast-success {
+      background: var(--success);
+    }
+
+    .toast-error {
+      background: var(--error);
+    }
+
+    .toast-info {
+      background: #3498db;
+    }
+
+    @keyframes toastIn {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes toastOut {
+      from {
+        opacity: 1;
+        transform: translateX(0);
+      }
+
+      to {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+    }
+
+    /* ===== SCROLLBAR ===== */
+    #noticeContainer::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    #noticeContainer::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    #noticeContainer::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- ===== MAIN BOARD VIEW ===== -->
+  <div id="board">
+    <header id="boardHeader">
+      <h1 id="headerTitle">OGLASNA TABLA</h1>
+      <p class="subtitle">Stambena zgrada</p>
+    </header>
+
+    <main id="noticeContainer">
+      <div id="noticeDisplay" class="empty">
+        <p id="noticeText">Trenutno nema oglasa.</p>
+        <p id="noticeMeta"></p>
+      </div>
+    </main>
+
+    <button id="adminTrigger" title="Admin pristup" aria-label="Admin pristup">⚙</button>
+  </div>
+
+  <!-- ===== PIN MODAL ===== -->
+  <div id="pinModal" class="modal-overlay hidden">
+    <div class="modal">
+      <h2>Admin pristup</h2>
+      <p>Unesite 4-cifreni PIN za pristup admin panelu.</p>
+      <input type="password" id="pinInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off"
+        placeholder="••••" />
+      <p id="pinError" class="error-message hidden">Pogrešan PIN. Pokušajte ponovo.</p>
+      <div class="modal-actions">
+        <button id="pinSubmit" class="btn btn-primary">Potvrdi</button>
+        <button id="pinCancel" class="btn btn-secondary">Odustani</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN MODAL ===== -->
+  <div id="adminModal" class="modal-overlay hidden">
+    <div class="modal modal-wide">
+      <h2>Admin panel</h2>
+      <p>Izmenite ili dodajte novi oglas. Promene se odmah prikazuju na tabli.</p>
+      <label for="noticeInput">Tekst oglasa:</label>
+      <textarea id="noticeInput" rows="4" placeholder="Unesite tekst novog oglasa..."></textarea>
+      <div class="modal-actions">
+        <button id="saveNotice" class="btn btn-primary">Sačuvaj oglas</button>
+        <button id="clearNotice" class="btn btn-danger">Obriši tablu</button>
+        <button id="closeAdmin" class="btn btn-secondary">Zatvori</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST CONTAINER ===== -->
+  <div id="toastContainer"></div>
+
+  <!-- ===== FIREBASE SDK (compat) ===== -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js">
+  </script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js">
+  </script>
+
+  <!-- ===== APPLICATION ===== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ================================================================
+      //  1.  FIREBASE CONFIG – ZAMENITE OVO SVOJIM PODACIMA
+      // ================================================================
+      //  Firestore NIJE potreban – koristi se Realtime Database.
+      //
+      //  1.  Idite na https://console.firebase.google.com
+      //  2.  Kreirajte projekat (ili otvorite postojeći)
+      //  3.  Realtime Database → "Kreiraj bazu podataka"
+      //  4.  Izaberite region (npr. europe-west1)
+      //  5.  Podesite Security Rules (pogledajte komentar na kraju fajla)
+      //  6.  U "Project settings" → "General" → "Your apps" → "Web"
+      //      kopirajte config objekat i nalepite ga dole.
+      //  7.  U Realtime Database ručno kreirajte čvor:
+      //      /config/pin = "vas_pin"  (npr. "1234")
+      //      PIN se dinamički učitava iz baze – nije hardkodiran u JS.
+      // ================================================================
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyBtFhEmzGwEa0gB5IyYQsfXErOZz56aEuA",
+        authDomain: "oglasna-tabla-4eb2c.firebaseapp.com",
+        databaseURL: "https://oglasna-tabla-4eb2c-default-rtdb.europe-west1.firebasedatabase.app/", // <-- OBRATI PAŽNJU NA OVO
+        projectId: "oglasna-tabla-4eb2c",
+        storageBucket: "oglasna-tabla-4eb2c.firebasestorage.app",
+        messagingSenderId: "441047302100",
+        appId: "1:441047302100:web:7f7eaf3f79fe126697e041",
+        measurementId: "G-558JZRQ7RB"
+      };
+
+      // ================================================================
+      //  2.  PIN SE UVLAČI IZ FIREBASE-A
+      // ================================================================
+      //  PIN se dinamički čita sa putanje /config/pin prilikom inicijalizacije.
+      //  Promenite PIN direktno u Firebase konzoli na putanji /config/pin.
+      //  Nema hardkodiranog PIN-a u kodu.
+      // ================================================================
+
+      // ================================================================
+      //  3.  INIT FIREBASE
+      // ================================================================
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.database();
+      const noticeRef = db.ref('notice');
+
+      // ================================================================
+      //  4.  STATE
+      // ================================================================
+      let currentNotice = null; // { text, updatedAt }
+      let adminPin = '';        // PIN učitavan iz Firebase /config/pin
+      let pinLoaded = false;    // Da li je PIN stigao iz baze
+      let isPinVerified = false;
+      let clickCount = 0;
+      let clickTimer = null;
+
+      // ================================================================
+      //  5.  DOM REFERENCE
+      // ================================================================
+      const $ = (id) => document.getElementById(id);
+
+      const boardDisplay = $('noticeDisplay');
+      const noticeTextEl = $('noticeText');
+      const noticeMeta = $('noticeMeta');
+
+      const pinModal = $('pinModal');
+      const pinInput = $('pinInput');
+      const pinSubmit = $('pinSubmit');
+      const pinCancel = $('pinCancel');
+      const pinError = $('pinError');
+
+      const adminModal = $('adminModal');
+      const noticeInput = $('noticeInput');
+      const saveNoticeBtn = $('saveNotice');
+      const clearNoticeBtn = $('clearNotice');
+      const closeAdminBtn = $('closeAdmin');
+
+      const headerTitle = $('headerTitle');
+      const adminTrigger = $('adminTrigger');
+      const toastContainer = $('toastContainer');
+
+      // ================================================================
+      //  6.  HELPER FUNKCIJE
+      // ================================================================
+
+      /** Formatira timestamp u srpski datum i vreme. */
+      function formatDate(timestamp) {
+        if (!timestamp) return '';
+        const d = new Date(timestamp);
+        if (isNaN(d.getTime())) return '';
+        const months = [
+          'januar', 'februar', 'mart', 'april', 'maj', 'jun',
+          'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar',
+        ];
+        const day = d.getDate();
+        const month = months[d.getMonth()];
+        const year = d.getFullYear();
+        const hours = String(d.getHours()).padStart(2, '0');
+        const mins = String(d.getMinutes()).padStart(2, '0');
+        return `${day}. ${month} ${year}. u ${hours}:${mins}`;
+      }
+
+      /** Prikazuje toast notifikaciju. */
+      function showToast(message, type) {
+        if (type === void 0) type = 'info';
+        var toast = document.createElement('div');
+        toast.className = 'toast toast-' + type;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+        setTimeout(function () {
+          toast.style.animation = 'toastOut 0.3s ease forwards';
+          setTimeout(function () { toast.remove(); }, 350);
+        }, 3500);
+      }
+
+      // ================================================================
+      //  7.  UI: PRIKAZ OGLASA
+      // ================================================================
+
+      /** Ažurira javni prikaz na osnovu podataka iz Firebase. */
+      function updateDisplay(data) {
+        currentNotice = data;
+
+        if (!data || !data.text || data.text.trim() === '') {
+          boardDisplay.classList.add('empty');
+          noticeTextEl.textContent = 'Trenutno nema oglasa.';
+          noticeMeta.textContent = '';
+          return;
+        }
+
+        boardDisplay.classList.remove('empty');
+        noticeTextEl.textContent = data.text;
+        noticeMeta.textContent = data.updatedAt
+          ? 'Poslednje ažuriranje: ' + formatDate(data.updatedAt)
+          : '';
+      }
+
+      // ================================================================
+      //  8.  PIN MODAL
+      // ================================================================
+
+      function openPinModal() {
+        if (!pinLoaded) {
+          showToast('Sačekajte... PIN se još učitava.', 'info');
+          return;
+        }
+        pinError.classList.add('hidden');
+        pinInput.value = '';
+        pinModal.classList.remove('hidden');
+        setTimeout(function () { pinInput.focus(); }, 100);
+      }
+
+      function closePinModal() {
+        pinModal.classList.add('hidden');
+        pinInput.value = '';
+        pinError.classList.add('hidden');
+      }
+
+      function verifyPin() {
+        var entered = pinInput.value.trim();
+        if (entered.length === 0) {
+          pinError.textContent = 'Unesite PIN.';
+          pinError.classList.remove('hidden');
+          return;
+        }
+        if (!adminPin) {
+          pinError.textContent = 'PIN nije ucitan iz baze. Proverite Firebase konzolu.';
+          pinError.classList.remove('hidden');
+          return;
+        }
+        if (entered !== adminPin) {
+          pinError.textContent = 'Pogresan PIN. Pokusajte ponovo.';
+          pinError.classList.remove('hidden');
+          pinInput.value = '';
+          pinInput.focus();
+          return;
+        }
+
+        // PIN ispravan
+        isPinVerified = true;
+        closePinModal();
+        openAdminPanel();
+      }
+
+      function onPinKeydown(e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          verifyPin();
+        }
+        if (e.key === 'Escape') {
+          closePinModal();
+        }
+      }
+
+      // ================================================================
+      //  9.  ADMIN PANEL
+      // ================================================================
+
+      function openAdminPanel() {
+        // Prepopuni tekstom trenutnog oglasa (ako postoji)
+        noticeInput.value = currentNotice && currentNotice.text
+          ? currentNotice.text
+          : '';
+        adminModal.classList.remove('hidden');
+        setTimeout(function () { noticeInput.focus(); }, 100);
+      }
+
+      function closeAdminPanel() {
+        adminModal.classList.add('hidden');
+        noticeInput.value = '';
+      }
+
+      /**
+       * Čuva oglas u Firebase.
+       * Uz podatke šalje i PIN, koji Firebase Security Rules proveravaju.
+       */
+      function saveNotice() {
+        var text = noticeInput.value.trim();
+        if (!text) {
+          showToast('Unesite tekst oglasa.', 'error');
+          return;
+        }
+
+        var data = {
+          text: text,
+          updatedAt: Date.now(),
+          pin: adminPin,
+        };
+
+        saveNoticeBtn.disabled = true;
+        saveNoticeBtn.textContent = 'Čuvanje...';
+
+        noticeRef
+          .set(data)
+          .then(function () {
+            showToast('Oglas je sačuvan!', 'success');
+            closeAdminPanel();
+          })
+          .catch(function (err) {
+            if (err.code === 'PERMISSION_DENIED') {
+              showToast(
+                'Greška: PIN u Firebase konfiguraciji se ne poklapa. ' +
+                'Proverite /config/pin u Firebase konzoli.',
+                'error'
+              );
+            } else {
+              showToast('Greška pri čuvanju: ' + err.message, 'error');
+            }
+          })
+          .finally(function () {
+            saveNoticeBtn.disabled = false;
+            saveNoticeBtn.textContent = 'Sačuvaj oglas';
+          });
+      }
+
+      /** Briše oglas (postavlja prazan tekst). */
+      function clearBoard() {
+        if (!currentNotice || !currentNotice.text) {
+          showToast('Tabla je već prazna.', 'info');
+          closeAdminPanel();
+          return;
+        }
+
+        if (!confirm('Da li ste sigurni da želite da obrišete tablu?')) {
+          return;
+        }
+
+        var data = {
+          text: '',
+          updatedAt: Date.now(),
+          pin: adminPin,
+        };
+
+        clearNoticeBtn.disabled = true;
+        clearNoticeBtn.textContent = 'Brisanje...';
+
+        noticeRef
+          .set(data)
+          .then(function () {
+            showToast('Tabla je obrisana.', 'success');
+            closeAdminPanel();
+          })
+          .catch(function (err) {
+            showToast('Greška pri brisanju: ' + err.message, 'error');
+          })
+          .finally(function () {
+            clearNoticeBtn.disabled = false;
+            clearNoticeBtn.textContent = 'Obriši tablu';
+          });
+      }
+
+      // ================================================================
+      //  10. ADMIN TRIGGER – TROSTRUKI KLIK
+      // ================================================================
+
+      function onHeaderClick() {
+        clickCount++;
+        if (clickTimer) clearTimeout(clickTimer);
+
+        if (clickCount >= 3) {
+          clickCount = 0;
+          openPinModal();
+          return;
+        }
+
+        clickTimer = setTimeout(function () {
+          clickCount = 0;
+        }, 1200);
+      }
+
+      // ================================================================
+      //  11. EVENT LISTENERS
+      // ================================================================
+
+      // Header – trostruki klik
+      headerTitle.addEventListener('click', onHeaderClick);
+
+      // Gear dugme – direktno otvara PIN modal
+      adminTrigger.addEventListener('click', openPinModal);
+
+      // PIN modal
+      pinSubmit.addEventListener('click', verifyPin);
+      pinCancel.addEventListener('click', closePinModal);
+      pinInput.addEventListener('keydown', onPinKeydown);
+
+      // Admin panel
+      saveNoticeBtn.addEventListener('click', saveNotice);
+      clearNoticeBtn.addEventListener('click', clearBoard);
+      closeAdminBtn.addEventListener('click', closeAdminPanel);
+
+      // Ctrl+Enter ili Cmd+Enter u textarea za brzo čuvanje
+      noticeInput.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+          e.preventDefault();
+          saveNotice();
+        }
+      });
+
+      // Zatvaranje modala na Escape
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (!adminModal.classList.contains('hidden')) {
+          closeAdminPanel();
+        } else if (!pinModal.classList.contains('hidden')) {
+          closePinModal();
+        }
+      });
+
+      // ================================================================
+      //  12. FIREBASE REAL-TIME LISTENER
+      // ================================================================
+
+      noticeRef.on('value', function (snapshot) {
+        var data = snapshot.val();
+        updateDisplay(data);
+      });
+
+      // ================================================================
+      //  13. UČITAVANJE PIN-A IZ FIREBASE-A
+      // ================================================================
+
+      db.ref('config/pin').once('value').then(function (snap) {
+        adminPin = String(snap.val() || '');
+        pinLoaded = true;
+        console.log('PIN loaded from DB:', adminPin ? 'OK (exists)' : 'MISSING');
+        if (!adminPin) {
+          showToast(
+            'PIN nije postavljen u bazi. Pratite uputstvo u README.',
+            'error'
+          );
+        }
+      }).catch(function (err) {
+        console.error('PIN fetch error:', err);
+        pinLoaded = true;
+        showToast(
+          'Ne mogu da procitam PIN iz baze. ' +
+          'Azurirajte Security Rules u Firebase konzoli ' +
+          '(config/.read: true).',
+          'error'
+        );
+      });
+
+      // ================================================================
+      //  14. INICIJALIZACIJA
+      // ================================================================
+
+      console.log(
+        '%c Oglasna tabla %c Pokrenuta. ' +
+        'Kliknite na naslov 3× za admin pristup.',
+        'background:#e94560;color:#fff;padding:4px 8px;border-radius:4px 0 0 4px;font-weight:bold;',
+        'background:#1a1a36;color:#f0f0f5;padding:4px 8px;border-radius:0 4px 4px 0;'
+      );
+    })();
+  </script>
+</body>
+
+</html>
